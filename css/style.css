@@ -29,13 +29,13 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   background: var(--bg);
   color: var(--text);
-  line-height: 1.6;
+  line-height: 1.65;
   -webkit-font-smoothing: antialiased;
 }
-.wrap { max-width: 820px; margin: 0 auto; padding: 14px 14px 56px; }
+.wrap { max-width: 880px; margin: 0 auto; padding: 14px 14px 56px; }
 @media (min-width: 640px) { .wrap { padding: 24px 20px 64px; } }
 
-/* Masthead (60-second newspaper style) */
+/* Masthead */
 .masthead {
   background: var(--paper);
   border: 1px solid var(--border);
@@ -51,16 +51,27 @@ body {
 }
 .kicker {
   display: inline-flex; align-items: center; gap: 6px;
-  font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em;
+  font-size: 11.5px; font-weight: 700; letter-spacing: 0.03em;
   color: var(--accent); background: var(--accent-soft);
   padding: 3px 10px; border-radius: 999px; margin-bottom: 8px;
 }
 .masthead h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
 @media (min-width: 640px) { .masthead h1 { font-size: 26px; } }
-.date-line {
+
+.calendar-bar {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-  margin-top: 6px; font-size: 13px; color: var(--muted);
+  margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border);
+  font-size: 13px;
 }
+.cal-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: var(--paper-soft); color: var(--text);
+  border: 1px solid var(--border);
+  padding: 3px 10px; border-radius: 999px; font-weight: 600; font-size: 12.5px;
+}
+.cal-lunar { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
+.cal-meta { color: var(--muted); font-size: 12px; }
+
 .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .btn {
   border: 1px solid var(--border); background: var(--paper); color: var(--text);
@@ -71,24 +82,34 @@ body {
 .btn-accent { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 .btn-accent:hover { opacity: 0.92; }
 
-/* Filter & Archive bar */
+/* Category Tabs & Search */
 .toolbar {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-  gap: 10px; margin-bottom: 14px;
+  display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px;
 }
-.chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.toolbar-row {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+}
+.chips { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
 .chip {
   flex-shrink: 0; border: 1px solid var(--border); background: var(--paper); color: var(--text);
-  padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 500;
-  cursor: pointer; transition: all 0.15s ease;
+  padding: 7px 13px; border-radius: 12px; font-size: 13px; font-weight: 600;
+  cursor: pointer; transition: all 0.15s ease; display: inline-flex; align-items: center; gap: 5px;
 }
 .chip:hover { border-color: var(--accent); }
-.chip.active { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 600; }
-select.archive-select {
-  background: var(--paper); color: var(--text); border: 1px solid var(--border);
-  border-radius: 10px; padding: 6px 10px; font-size: 12.5px; font-family: inherit;
+.chip.active { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25); }
+.chip-count {
+  font-size: 11px; padding: 1px 6px; border-radius: 999px;
+  background: var(--paper-soft); color: var(--muted);
 }
+.chip.active .chip-count { background: rgba(255, 255, 255, 0.22); color: #ffffff; }
+
+.search-input, select.archive-select {
+  background: var(--paper); color: var(--text); border: 1px solid var(--border);
+  border-radius: 10px; padding: 7px 11px; font-size: 12.5px; font-family: inherit;
+}
+.search-input { flex: 1; min-width: 170px; }
+.search-input:focus, select.archive-select:focus { outline: none; border-color: var(--accent); }
 
 /* News Cards */
 .news-list { display: flex; flex-direction: column; gap: 12px; }
@@ -100,24 +121,24 @@ select.archive-select {
   box-shadow: var(--shadow);
   display: grid;
   grid-template-columns: 1fr;
-  transition: transform 0.15s ease, border-color 0.15s ease;
+  transition: border-color 0.15s ease;
 }
 .news-card:hover { border-color: var(--accent); }
 @media (min-width: 640px) {
-  .news-card.has-img { grid-template-columns: 220px 1fr; }
+  .news-card.has-img { grid-template-columns: 230px 1fr; }
 }
 .card-media {
   position: relative;
   background: var(--paper-soft);
-  min-height: 168px;
+  min-height: 172px;
   overflow: hidden;
 }
 .card-media img {
   width: 100%; height: 100%; object-fit: cover; display: block;
-  max-height: 220px;
+  max-height: 240px;
 }
 .card-body {
-  padding: 14px 16px;
+  padding: 15px 17px;
   display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
 }
 .card-meta {
@@ -129,7 +150,7 @@ select.archive-select {
 }
 .tag-pill {
   font-size: 11.5px; font-weight: 600; padding: 2px 9px; border-radius: 999px;
-  background: var(--paper-soft); color: var(--text); border: 1px solid var(--border);
+  background: var(--paper-soft); color: var(--accent); border: 1px solid var(--border);
 }
 .card-title {
   margin: 0; font-size: 16px; font-weight: 700; line-height: 1.45;
@@ -137,11 +158,11 @@ select.archive-select {
 .card-title a { color: inherit; text-decoration: none; }
 .card-title a:hover { color: var(--accent); }
 .card-summary {
-  margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.6;
+  margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.7;
 }
 .card-footer {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding-top: 8px; border-top: 1px dashed var(--border); font-size: 12px; color: var(--muted);
+  padding-top: 9px; border-top: 1px dashed var(--border); font-size: 12px; color: var(--muted);
 }
 .read-link {
   color: var(--accent); font-weight: 600; text-decoration: none;
@@ -172,3 +193,4 @@ footer {
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 .empty { text-align: center; padding: 36px 16px; color: var(--muted); font-size: 14px; }
+.hidden { display: none !important; }

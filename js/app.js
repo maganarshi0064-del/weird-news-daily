@@ -1,16 +1,16 @@
 (function () {
-  const TAG_EMOJI = {
-    '全部': '🔥',
-    '动物成精': '🐾',
-    '人类迷惑': '🤯',
-    '离谱现场': '🚨',
-    '科技整活': '🤖',
-    '吃货奇闻': '🍔'
-  };
+  const CATEGORY_ORDER = [
+    { id: 'all', name: '全部', emoji: '🔥' },
+    { id: 'animals', name: '动物成精', emoji: '🐾' },
+    { id: 'humans', name: '人类迷惑', emoji: '🤯' },
+    { id: 'tech', name: '科技整活', emoji: '🤖' },
+    { id: 'life', name: '生活吃货', emoji: '🍔' }
+  ];
 
   let archive = [];
   let currentEdition = null;
-  let activeTag = '全部';
+  let activeCat = 'animals';
+  let searchQuery = '';
 
   function escapeHtml(s) {
     return String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
@@ -25,39 +25,51 @@
     toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
   }
 
-  function renderTags() {
+  function getFilteredItems() {
+    if (!currentEdition || !Array.isArray(currentEdition.items)) return [];
+    let items = currentEdition.items;
+    if (activeCat !== 'all') {
+      items = items.filter(it => it.categoryId === activeCat || it.tag === CATEGORY_ORDER.find(c => c.id === activeCat)?.name);
+    }
+    const q = searchQuery.trim().toLowerCase();
+    if (q) {
+      items = items.filter(it =>
+        `${it.title} ${it.summary} ${it.source} ${it.tag}`.toLowerCase().includes(q)
+      );
+    }
+    return items;
+  }
+
+  function renderTabs() {
     if (!currentEdition) return;
-    const tagSet = new Set(['全部']);
-    (currentEdition.items || []).forEach(it => { if (it.tag) tagSet.add(it.tag); });
+    const items = currentEdition.items || [];
     const box = document.getElementById('tagChips');
     box.innerHTML = '';
-    for (const tag of tagSet) {
+
+    CATEGORY_ORDER.forEach(cat => {
+      const count = cat.id === 'all'
+        ? items.length
+        : items.filter(it => it.categoryId === cat.id || it.tag === cat.name).length;
+
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'chip' + (tag === activeTag ? ' active' : '');
-      btn.textContent = `${TAG_EMOJI[tag] || '✨'} ${tag}`;
+      btn.className = 'chip' + (cat.id === activeCat ? ' active' : '');
+      btn.innerHTML = `<span>${cat.emoji} ${cat.name}</span><span class="chip-count">${count}</span>`;
       btn.addEventListener('click', () => {
-        activeTag = tag;
-        renderTags();
+        activeCat = cat.id;
+        renderTabs();
         renderCards();
       });
       box.appendChild(btn);
-    }
+    });
   }
 
   function renderCards() {
     const list = document.getElementById('newsList');
-    if (!currentEdition || !currentEdition.items?.length) {
-      list.innerHTML = '<div class="empty">暂时还没有新闻数据，请稍后再来看看。</div>';
-      return;
-    }
-
-    const filtered = activeTag === '全部'
-      ? currentEdition.items
-      : currentEdition.items.filter(it => it.tag === activeTag);
+    const filtered = getFilteredItems();
 
     if (!filtered.length) {
-      list.innerHTML = '<div class="empty">这个分类今天暂时没有上榜奇闻，换个分类看看吧！</div>';
+      list.innerHTML = '<div class="empty">没有找到匹配的奇闻，换个分类或清空搜索词看看吧！</div>';
       return;
     }
 
@@ -72,7 +84,9 @@
         ? `<div class="card-media"><img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('.card-media').remove(); this.closest('.news-card')?.classList.remove('has-img');" /></div>`
         : '';
 
-      const emoji = TAG_EMOJI[item.tag] || '✨';
+      const catInfo = CATEGORY_ORDER.find(c => c.id === item.categoryId || c.name === item.tag);
+      const emoji = item.emoji || catInfo?.emoji || '✨';
+
       card.innerHTML = `
         ${mediaHtml}
         <div class="card-body">
@@ -98,12 +112,17 @@
 
   function renderEdition(ed) {
     currentEdition = ed;
-    activeTag = '全部';
-    document.getElementById('editionDate').textContent = `${ed.date} ${ed.weekday || ''}`.trim();
-    document.getElementById('editionCount').textContent = `共 ${ed.items?.length || 0} 条奇闻`;
-    document.getElementById('editionUpdated').textContent = ed.updatedAt ? `更新于 ${ed.updatedAt}` : '';
+    const todayFallback = window.LunarClock.getTodayDisplay();
+    const solar = ed.solarDisplay || ed.date || todayFallback.solar;
+    const weekday = ed.weekday || todayFallback.weekday;
+    const lunar = ed.lunarDisplay || todayFallback.lunar;
+
+    document.getElementById('solarDatePill').textContent = `📅 ${solar} ${weekday}`;
+    document.getElementById('lunarDatePill').textContent = lunar ? `🌙 ${lunar}` : '🌙 农历';
+    document.getElementById('editionMeta').textContent = `共 ${ed.items?.length || 0} 条 · ${ed.updatedAt ? `更新于 ${ed.updatedAt}` : '每日自动抓取'}`;
     document.getElementById('dailyQuote').textContent = ed.quote || '今天也要开心！';
-    renderTags();
+
+    renderTabs();
     renderCards();
   }
 
@@ -121,11 +140,16 @@
 
   function buildPlainBrief() {
     if (!currentEdition) return '';
+    const catInfo = CATEGORY_ORDER.find(c => c.id === activeCat);
+    const items = getFilteredItems();
+    const solar = currentEdition.solarDisplay || currentEdition.date;
+    const lunar = currentEdition.lunarDisplay ? ` · ${currentEdition.lunarDisplay}` : '';
     const lines = [
-      `📰【60秒奇葩早报】${currentEdition.date} ${currentEdition.weekday || ''}`,
+      `📰【60秒奇葩早报 · ${catInfo?.name || '全部'}】`,
+      `📅 ${solar} ${currentEdition.weekday || ''}${lunar}`,
       '————————————'
     ];
-    (currentEdition.items || []).forEach((it, i) => {
+    items.forEach((it, i) => {
       lines.push(`${i + 1}. [${it.tag}] ${it.title}`);
       if (it.summary && it.summary !== it.title) {
         lines.push(`   ${it.summary}`);
@@ -160,12 +184,18 @@
     if (ed) renderEdition(ed);
   });
 
+  document.getElementById('searchInput').addEventListener('input', e => {
+    searchQuery = e.target.value;
+    renderCards();
+  });
+
   document.getElementById('copyBriefBtn').addEventListener('click', async () => {
     const text = buildPlainBrief();
     if (!text) return;
+    const catName = CATEGORY_ORDER.find(c => c.id === activeCat)?.name || '今日';
     try {
       await navigator.clipboard.writeText(text);
-      showToast('📋 已复制今天 60 秒早报，可直接发微信群！');
+      showToast(`📋 已复制「${catName}」早报，可直接发微信群！`);
     } catch (_) {
       const ta = document.createElement('textarea');
       ta.value = text;
@@ -173,11 +203,16 @@
       ta.select();
       document.execCommand('copy');
       document.body.removeChild(ta);
-      showToast('📋 已复制今天 60 秒早报！');
+      showToast(`📋 已复制「${catName}」早报！`);
     }
   });
 
   async function init() {
+    // Immediately paint today's solar + lunar date before fetch finishes
+    const today = window.LunarClock.getTodayDisplay();
+    document.getElementById('solarDatePill').textContent = `📅 ${today.solar} ${today.weekday}`;
+    document.getElementById('lunarDatePill').textContent = `🌙 ${today.lunar}`;
+
     try {
       const [archResp, latestResp] = await Promise.all([
         fetch(`./data/archive.json?t=${Date.now()}`, { cache: 'no-cache' }),

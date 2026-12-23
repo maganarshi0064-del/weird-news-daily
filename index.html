@@ -11,30 +11,32 @@
     <header class="masthead">
       <div class="masthead-top">
         <div>
-          <div class="kicker">📰 每天 60 秒 · 读懂奇葩世界</div>
+          <div class="kicker">📰 每天 60 秒 · 四大分类 · 共 40 条精选奇闻</div>
           <h1>60秒奇葩早报</h1>
-          <div class="date-line">
-            <span id="editionDate">加载中…</span>
-            <span>·</span>
-            <span id="editionCount">0 条奇闻</span>
-            <span>·</span>
-            <span id="editionUpdated">每日自动抓取更新</span>
-          </div>
         </div>
         <div class="actions">
-          <button id="copyBriefBtn" type="button" class="btn btn-accent">📋 复制纯文本早报</button>
+          <button id="copyBriefBtn" type="button" class="btn btn-accent">📋 复制当前早报</button>
           <button id="themeBtn" type="button" class="btn">🌙 深色</button>
         </div>
+      </div>
+
+      <div class="calendar-bar">
+        <span id="solarDatePill" class="cal-pill">📅 加载中…</span>
+        <span id="lunarDatePill" class="cal-pill cal-lunar">🌙 农历加载中…</span>
+        <span id="editionMeta" class="cal-meta">每日 07:30 自动更新</span>
       </div>
     </header>
 
     <div class="toolbar">
-      <div id="tagChips" class="chips" role="tablist" aria-label="按趣味分类筛选"></div>
-      <select id="archiveSelect" class="archive-select" aria-label="切换往期早报"></select>
+      <div id="tagChips" class="chips" role="tablist" aria-label="四大新闻分类"></div>
+      <div class="toolbar-row">
+        <input id="searchInput" type="search" class="search-input" placeholder="🔍 在今日 40 条奇闻中搜关键词…" />
+        <select id="archiveSelect" class="archive-select" aria-label="切换往期早报"></select>
+      </div>
     </div>
 
     <main id="newsList" class="news-list">
-      <div class="empty">正在为你端上今天的奇葩早报…</div>
+      <div class="empty">正在为你端上今天的 40 条奇葩早报…</div>
     </main>
 
     <section class="quote-card">
@@ -43,11 +45,12 @@
     </section>
 
     <footer>
-      每日北京时间 07:30 自动从公开新闻源抓取整理 · 点击每条「查看原文」可直达来源媒体
+      每日北京时间 07:30 自动从公开新闻源抓取四大分类（每类 10 条） · 点击「查看原文」直达来源媒体
     </footer>
   </div>
 
   <div id="toast" class="toast"></div>
+  <script src="./js/lunar.js"></script>
   <script src="./js/app.js"></script>
 </body>
 </html>
