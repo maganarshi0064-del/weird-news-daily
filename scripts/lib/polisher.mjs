@@ -50,13 +50,17 @@ function isMostlyEnglish(str) {
   return enChars > 15 && zhChars < 6;
 }
 
-async function polishBatch(categoryName, batchItems, wantQuote = false) {
+async function polishBatch(categoryName, batchItems, wantQuote = false, recentQuotes = []) {
   const payload = batchItems.map((it, i) => ({
     idx: i,
     title: it.title,
     summary: it.summary,
     source: it.source
   }));
+
+  const avoidQuoteNote = (wantQuote && recentQuotes.length)
+    ? `   注意：以下寄语最近几天已经发过，今天必须换全新的意象与句式，严禁雷同：${recentQuotes.map(q => `「${q}」`).join('、')}`
+    : '';
 
   const prompt = [
     `你是「60秒奇葩早报」的幽默中文主编，正在精编「${categoryName}」栏目的 ${batchItems.length} 条新闻。`,
@@ -66,6 +70,7 @@ async function polishBatch(categoryName, batchItems, wantQuote = false) {
     '3. 标题（16-28字）：干脆吸睛、有画面感，严禁带媒体后缀（如“- Sohu”）、严禁带“#标签”或“点击查看”。',
     '4. 简介（80-125字）：用轻松风趣的早报口吻写清【发生了什么 + 离谱/搞笑细节 + 结局或一句神吐槽】，绝不能只复述标题，也绝不能写“点击下方原文链接查看”。',
     wantQuote ? '5. quote 字段请独立写一句温暖、治愈、有诗意的【每日早安寄语】（30-50字，像朋友在清晨送出的一句祝福与鼓励，完全不需要提及新闻或奇葩事）。' : '',
+    avoidQuoteNote,
     '严格输出纯 JSON（不要 markdown 代码块）：',
     '{',
     wantQuote ? '  "quote": "一句独立、温暖治愈、有诗意的早安寄语（30-50字，不与新闻绑定）",' : '',
@@ -83,7 +88,7 @@ async function polishBatch(categoryName, batchItems, wantQuote = false) {
 }
 
 // Curate best 10 items from candidates, then polish in two clean batches of 5 so NO item is ever skipped or left in English
-export async function curateAndPolishCategory(categoryName, candidates, targetCount = 10, wantQuote = false) {
+export async function curateAndPolishCategory(categoryName, candidates, targetCount = 10, wantQuote = false, recentQuotes = []) {
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
   const selected = candidates.slice(0, targetCount);
 
@@ -98,7 +103,7 @@ export async function curateAndPolishCategory(categoryName, candidates, targetCo
 
   for (let start = 0; start < selected.length; start += batchSize) {
     const slice = selected.slice(start, start + batchSize);
-    const res = await polishBatch(categoryName, slice, wantQuote && start === 0);
+    const res = await polishBatch(categoryName, slice, wantQuote && start === 0, recentQuotes);
     if (res?.parsed?.quote && !quote) quote = res.parsed.quote;
     if (Array.isArray(res?.parsed?.items)) {
       res.parsed.items.forEach(p => {

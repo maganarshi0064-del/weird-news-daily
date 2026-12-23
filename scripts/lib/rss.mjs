@@ -170,24 +170,31 @@ async function fetchFeed(feed) {
   }
 }
 
-export async function fetchCategoryCandidates(category, poolSize = 16, globalSeen = new Set()) {
+export async function fetchCategoryCandidates(category, poolSize = 16, globalSeen = new Set(), recentSeen = new Set()) {
   console.log(`Fetching candidates for [${category.name}] (pool ${poolSize})...`);
   const feedResults = await Promise.all(category.feeds.map(fetchFeed));
-  const picked = [];
+  const fresh = [];
+  const recycled = [];
 
   const maxLen = Math.max(...feedResults.map(r => r.length), 0);
-  for (let i = 0; i < maxLen && picked.length < poolSize; i++) {
+  for (let i = 0; i < maxLen && fresh.length < poolSize; i++) {
     for (const list of feedResults) {
       const item = list[i];
       if (!item) continue;
-      const key = item.title.replace(/\s+/g, '').slice(0, 20).toLowerCase();
-      if (globalSeen.has(key)) continue;
-      globalSeen.add(key);
-      picked.push({ ...item, categoryId: category.id, tag: category.name });
-      if (picked.length >= poolSize) break;
+      const titleKey = item.title.replace(/\s+/g, '').slice(0, 20).toLowerCase();
+      if (globalSeen.has(titleKey)) continue;
+      globalSeen.add(titleKey);
+      const entry = { ...item, categoryId: category.id, tag: category.name };
+      if (recentSeen.has(item.link) || recentSeen.has(titleKey)) {
+        recycled.push(entry);
+      } else {
+        fresh.push(entry);
+      }
+      if (fresh.length >= poolSize) break;
     }
   }
 
-  console.log(`  => [${category.name}] pool ready: ${picked.length} items`);
+  const picked = fresh.length >= poolSize ? fresh : [...fresh, ...recycled].slice(0, poolSize);
+  console.log(`  => [${category.name}] pool ready: ${picked.length} items (${fresh.length} brand new)`);
   return picked;
 }
