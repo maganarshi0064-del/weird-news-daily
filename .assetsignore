@@ -1,0 +1,7 @@
+.git
+.github
+scripts
+wrangler.jsonc
+README.md
+.nojekyll
+.wrangler
