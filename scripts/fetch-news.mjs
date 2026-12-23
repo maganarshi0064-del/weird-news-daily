@@ -7,7 +7,8 @@ import { curateAndPolishCategory } from './lib/polisher.mjs';
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const LATEST_FILE = path.join(DATA_DIR, 'latest.json');
 const ARCHIVE_FILE = path.join(DATA_DIR, 'archive.json');
-const ITEMS_PER_CATEGORY = 10;
+const ITEMS_PER_REGION_PER_CAT = 10; // 每类 10 国内 + 10 国外 = 20 条，4 类共 40 国内 + 40 国外 = 80 条/天
+const ITEMS_PER_CATEGORY = ITEMS_PER_REGION_PER_CAT * 2;
 
 // 15 句不重复的治愈早安寄语兜底库（即便某天 AI 接口限流也能保证每天不同）
 const FALLBACK_BLESSINGS = [
@@ -57,7 +58,7 @@ async function main() {
 
   for (let cIdx = 0; cIdx < CATEGORIES.length; cIdx++) {
     const cat = CATEGORIES[cIdx];
-    const candidates = await fetchCategoryCandidates(cat, 16, globalSeen, recentSeen);
+    const candidates = await fetchCategoryCandidates(cat, ITEMS_PER_REGION_PER_CAT, globalSeen, recentSeen);
     const { quote, items } = await curateAndPolishCategory(
       cat.name,
       candidates,
@@ -74,6 +75,7 @@ async function main() {
       categoryId: cat.id,
       tag: cat.name,
       emoji: cat.emoji,
+      region: it.region === 'domestic' ? 'domestic' : 'international',
       title: it.title,
       summary: it.summary,
       link: it.link,
@@ -98,6 +100,9 @@ async function main() {
   const dayOfYear = Math.floor((Date.now() + 8 * 3600 * 1000) / 86400000);
   const fallbackQuote = FALLBACK_BLESSINGS[dayOfYear % FALLBACK_BLESSINGS.length];
 
+  const domesticCount = allItems.filter(it => it.region === 'domestic').length;
+  const intlCount = allItems.length - domesticCount;
+
   const edition = {
     date: dateInfo.dateStr,
     solarDisplay: dateInfo.solarDisplay,
@@ -106,6 +111,7 @@ async function main() {
     updatedAt: dateInfo.updatedAt,
     quote: dailyQuote || fallbackQuote,
     count: allItems.length,
+    regionStats: { domestic: domesticCount, international: intlCount },
     categories: categoryStats,
     items: allItems
   };
@@ -117,7 +123,7 @@ async function main() {
 
   console.log(`\n✓ Built edition for ${edition.solarDisplay} ${edition.weekday} (${edition.lunarDisplay})`);
   console.log(`  Quote: ${edition.quote}`);
-  console.log(`  Total: ${edition.count} items -> ${categoryStats.map(c => `${c.name}:${c.count}`).join(' | ')}`);
+  console.log(`  Total: ${edition.count} items (国内:${domesticCount} | 国外:${intlCount}) -> ${categoryStats.map(c => `${c.name}:${c.count}`).join(' | ')}`);
 }
 
 main();

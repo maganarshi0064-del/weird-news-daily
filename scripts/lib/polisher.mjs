@@ -69,13 +69,14 @@ async function polishBatch(categoryName, batchItems, wantQuote = false, recentQu
     '2. 所有标题和简介必须全部使用地道流畅的【简体中文】！如果原文是英文，必须完全翻译并改写成幽默中文，严禁保留整句英文。',
     '3. 标题（16-28字）：干脆吸睛、有画面感，严禁带媒体后缀（如“- Sohu”）、严禁带“#标签”或“点击查看”。',
     '4. 简介（80-125字）：用轻松风趣的早报口吻写清【发生了什么 + 离谱/搞笑细节 + 结局或一句神吐槽】，绝不能只复述标题，也绝不能写“点击下方原文链接查看”。',
-    wantQuote ? '5. quote 字段请独立写一句温暖、治愈、有诗意的【每日早安寄语】（30-50字，像朋友在清晨送出的一句祝福与鼓励，完全不需要提及新闻或奇葩事）。' : '',
+    '5. region 字段：根据新闻事件【实际发生地点】严格判断，发生在中国（含中国大陆及港澳台）填 "domestic"，发生在其他国家或海外填 "international"（注意：即使是中文媒体报道的外国奇闻，也必须填 "international"）。',
+    wantQuote ? '6. quote 字段请独立写一句温暖、治愈、有诗意的【每日早安寄语】（30-50字，像朋友在清晨送出的一句祝福与鼓励，完全不需要提及新闻或奇葩事）。' : '',
     avoidQuoteNote,
     '严格输出纯 JSON（不要 markdown 代码块）：',
     '{',
     wantQuote ? '  "quote": "一句独立、温暖治愈、有诗意的早安寄语（30-50字，不与新闻绑定）",' : '',
     '  "items": [',
-    '    { "idx": 0, "title": "中文搞笑短标题", "summary": "80-125字生动幽默的中文早报简介" }',
+    '    { "idx": 0, "region": "domestic 或 international", "title": "中文搞笑短标题", "summary": "80-125字生动幽默的中文早报简介" }',
     '  ]',
     '}',
     '',
@@ -139,8 +140,12 @@ export async function curateAndPolishCategory(categoryName, candidates, targetCo
 
   const merged = selected.map((orig, i) => {
     const r = results[i];
+    const validRegion = (r?.region === 'domestic' || r?.region === 'international')
+      ? r.region
+      : (orig.region || (orig.lang === 'zh' ? 'domestic' : 'international'));
     return {
       ...orig,
+      region: validRegion,
       title: (r?.title && !isMostlyEnglish(r.title)) ? r.title : orig.title,
       summary: (r?.summary && !isMostlyEnglish(r.summary)) ? r.summary : (orig.summary || orig.title)
     };

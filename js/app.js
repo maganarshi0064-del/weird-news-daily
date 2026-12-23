@@ -1,4 +1,4 @@
-// 视图渲染与交互控制器：纯文本零裂图卡片、DocumentFragment 流畅渲染、单条/整期复制、防抖搜索
+// 视图渲染与交互控制器：纯文本零裂图卡片、双维度筛选（主题×国内/国外）、过去7天统计、纯文案复制
 (function () {
   const CATEGORY_ORDER = [
     { id: 'overview', name: '总览', emoji: '🔥' },
@@ -7,12 +7,18 @@
     { id: 'tech', name: '科技整活', emoji: '🤖' },
     { id: 'life', name: '生活吃货', emoji: '🍔' }
   ];
+  const REGION_ORDER = [
+    { id: 'all', name: '全部地区', emoji: '🌍' },
+    { id: 'domestic', name: '国内', emoji: '🇨🇳' },
+    { id: 'international', name: '国外', emoji: '🌐' }
+  ];
   const SUB_CATEGORIES = CATEGORY_ORDER.filter(c => c.id !== 'overview');
   const OVERVIEW_PER_CAT = 5;
 
   let archive = [];
   let currentEdition = null;
   let activeCat = 'overview';
+  let activeRegion = 'all';
   let searchQuery = '';
 
   function escapeHtml(s) {
@@ -43,10 +49,20 @@
     }
   }
 
-  function getOverviewItems(allItems) {
+  function getItemRegion(item) {
+    if (item?.region === 'domestic' || item?.region === 'international') return item.region;
+    return /Google.*国际|UPI|BBC|CNN|Reuters|AP|Guardian|NYT/i.test(item?.source || '') ? 'international' : 'domestic';
+  }
+
+  function filterByRegion(items, region) {
+    if (region === 'all') return items;
+    return items.filter(it => getItemRegion(it) === region);
+  }
+
+  function getOverviewItems(pool) {
     const result = [];
     SUB_CATEGORIES.forEach(cat => {
-      const picked = allItems
+      const picked = pool
         .filter(it => it.categoryId === cat.id || it.tag === cat.name)
         .slice(0, OVERVIEW_PER_CAT);
       result.push(...picked);
@@ -56,9 +72,10 @@
 
   function getFilteredItems() {
     if (!currentEdition || !Array.isArray(currentEdition.items)) return [];
+    const regionPool = filterByRegion(currentEdition.items, activeRegion);
     let items = activeCat === 'overview'
-      ? getOverviewItems(currentEdition.items)
-      : currentEdition.items.filter(it => {
+      ? getOverviewItems(regionPool)
+      : regionPool.filter(it => {
           const catName = CATEGORY_ORDER.find(c => c.id === activeCat)?.name;
           return it.categoryId === activeCat || it.tag === catName;
         });
@@ -73,14 +90,14 @@
 
   function renderTabs() {
     if (!currentEdition) return;
-    const items = currentEdition.items || [];
+    const regionPool = filterByRegion(currentEdition.items || [], activeRegion);
     const box = document.getElementById('tagChips');
     const frag = document.createDocumentFragment();
 
     CATEGORY_ORDER.forEach(cat => {
       const count = cat.id === 'overview'
-        ? getOverviewItems(items).length
-        : items.filter(it => it.categoryId === cat.id || it.tag === cat.name).length;
+        ? getOverviewItems(regionPool).length
+        : regionPool.filter(it => it.categoryId === cat.id || it.tag === cat.name).length;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.dataset.cat = cat.id;
@@ -93,12 +110,34 @@
     box.appendChild(frag);
   }
 
+  function renderRegionBar() {
+    if (!currentEdition) return;
+    const allItems = currentEdition.items || [];
+    const bar = document.getElementById('regionBar');
+    const frag = document.createDocumentFragment();
+
+    REGION_ORDER.forEach(reg => {
+      const count = reg.id === 'all'
+        ? allItems.length
+        : allItems.filter(it => getItemRegion(it) === reg.id).length;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.region = reg.id;
+      btn.className = 'region-pill' + (reg.id === activeRegion ? ' active' : '');
+      btn.innerHTML = `<span>${reg.emoji} ${reg.name}</span><span>${count}</span>`;
+      frag.appendChild(btn);
+    });
+
+    bar.innerHTML = '';
+    bar.appendChild(frag);
+  }
+
   function renderCards() {
     const list = document.getElementById('newsList');
     const filtered = getFilteredItems();
 
     if (!filtered.length) {
-      list.innerHTML = '<div class="empty">没有找到匹配的奇闻，换个分类或清空搜索词看看吧！</div>';
+      list.innerHTML = '<div class="empty">当前筛选条件下暂无奇闻，切换地区或清空搜索词试试吧！</div>';
       return;
     }
 
@@ -107,6 +146,8 @@
       const num = String(idx + 1).padStart(2, '0');
       const catInfo = CATEGORY_ORDER.find(c => c.id === item.categoryId || c.name === item.tag);
       const emoji = item.emoji || catInfo?.emoji || '✨';
+      const reg = getItemRegion(item);
+      const regLabel = reg === 'domestic' ? '🇨🇳 国内' : '🌐 国外';
 
       const card = document.createElement('article');
       card.className = 'news-card';
@@ -115,6 +156,7 @@
           <div class="meta-left">
             <span class="num-badge">NO.${num}</span>
             <span class="tag-pill">${emoji} ${escapeHtml(item.tag || '奇闻')}</span>
+            <span class="region-badge ${reg}">${regLabel}</span>
           </div>
           <span class="source-label">${escapeHtml(item.source || '公开新闻')}</span>
         </div>
@@ -134,20 +176,81 @@
     list.appendChild(frag);
   }
 
+  function renderWeeklyStats() {
+    const box = document.getElementById('weeklyStats');
+    if (!box || !archive.length) return;
+
+    const week = archive.slice(0, 7);
+    let total = 0;
+    let domTotal = 0;
+    let intlTotal = 0;
+    const catCounts = {};
+    SUB_CATEGORIES.forEach(c => { catCounts[c.id] = 0; });
+
+    week.forEach(ed => {
+      (ed.items || []).forEach(it => {
+        total++;
+        if (getItemRegion(it) === 'domestic') domTotal++;
+        else intlTotal++;
+        const matched = SUB_CATEGORIES.find(c => c.id === it.categoryId || c.name === it.tag);
+        if (matched) catCounts[matched.id]++;
+      });
+    });
+
+    const domPct = total ? Math.round((domTotal / total) * 100) : 50;
+    const intlPct = 100 - domPct;
+
+    const catsHtml = SUB_CATEGORIES.map(c => `
+      <div class="stats-cat-box">
+        <div class="stats-cat-name">${c.emoji} ${c.name}</div>
+        <div class="stats-cat-num">${catCounts[c.id]}</div>
+      </div>
+    `).join('');
+
+    const daysHtml = week.map((ed, idx) => {
+      const isCur = currentEdition && ed.date === currentEdition.date;
+      const shortDate = (ed.date || '').slice(5) || `第${idx + 1}天`;
+      const cnt = (ed.items || []).length;
+      return `<button type="button" class="day-chip${isCur ? ' active' : ''}" data-day-idx="${idx}">${escapeHtml(shortDate)} · ${cnt}条</button>`;
+    }).join('');
+
+    box.innerHTML = `
+      <div class="stats-head">
+        <span class="stats-title">📊 过去一周新闻统计</span>
+        <span class="stats-sub">已收录 ${week.length} 天 · 累计 ${total} 条奇闻</span>
+      </div>
+      <div class="stats-ratio-bar" title="国内 ${domPct}% / 国外 ${intlPct}%">
+        <div class="ratio-dom" style="width:${domPct}%"></div>
+        <div class="ratio-intl" style="width:${intlPct}%"></div>
+      </div>
+      <div class="stats-ratio-legend">
+        <span>🇨🇳 国内累计：<strong>${domTotal}</strong> 条（${domPct}%）</span>
+        <span>🌐 国外累计：<strong>${intlTotal}</strong> 条（${intlPct}%）</span>
+      </div>
+      <div class="stats-cats">${catsHtml}</div>
+      <div class="stats-days">${daysHtml}</div>
+    `;
+  }
+
   function renderEdition(ed) {
     currentEdition = ed;
     const todayFallback = window.LunarClock.getTodayDisplay();
     const solar = ed.solarDisplay || ed.date || todayFallback.solar;
     const weekday = ed.weekday || todayFallback.weekday;
     const lunar = ed.lunarDisplay || todayFallback.lunar;
+    const items = ed.items || [];
+    const domCount = items.filter(it => getItemRegion(it) === 'domestic').length;
+    const intlCount = items.length - domCount;
 
     document.getElementById('solarDatePill').textContent = `📅 ${solar} ${weekday}`;
     document.getElementById('lunarDatePill').textContent = lunar ? `🌙 ${lunar}` : '🌙 农历';
-    document.getElementById('editionMeta').textContent = `共 ${ed.items?.length || 0} 条 · ${ed.updatedAt ? `更新于 ${ed.updatedAt}` : '每日自动更新'}`;
+    document.getElementById('editionMeta').textContent = `国内 ${domCount} + 国外 ${intlCount} 共 ${items.length} 条 · ${ed.updatedAt ? `更新于 ${ed.updatedAt}` : '每日自动更新'}`;
     document.getElementById('dailyQuote').textContent = ed.quote || '愿你今天步履从容，眼里有光，心中有暖。早安！';
 
     renderTabs();
+    renderRegionBar();
     renderCards();
+    renderWeeklyStats();
   }
 
   function renderArchiveSelect() {
@@ -167,16 +270,21 @@
   function buildPlainBrief() {
     if (!currentEdition) return '';
     const catInfo = CATEGORY_ORDER.find(c => c.id === activeCat);
+    const regInfo = REGION_ORDER.find(r => r.id === activeRegion);
     const items = getFilteredItems();
     const solar = currentEdition.solarDisplay || currentEdition.date;
     const lunar = currentEdition.lunarDisplay ? ` · ${currentEdition.lunarDisplay}` : '';
+    const scopeLabel = activeRegion === 'all'
+      ? (catInfo?.name || '总览')
+      : `${catInfo?.name || '总览'} · ${regInfo?.name || ''}`;
     const lines = [
-      `📰【60秒奇葩早报 · ${catInfo?.name || '总览'}】`,
+      `📰【60秒奇葩早报 · ${scopeLabel}】`,
       `📅 ${solar} ${currentEdition.weekday || ''}${lunar}`,
       '————————————'
     ];
     items.forEach((it, i) => {
-      lines.push(`${i + 1}. [${it.tag}] ${it.title}`);
+      const regTag = getItemRegion(it) === 'domestic' ? '国内' : '国外';
+      lines.push(`${i + 1}. [${regTag}·${it.tag}] ${it.title}`);
       if (it.summary && it.summary !== it.title) lines.push(`   ${it.summary}`);
     });
     lines.push('————————————');
@@ -210,15 +318,39 @@
     renderCards();
   });
 
+  // Event delegation for region switcher
+  document.getElementById('regionBar').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-region]');
+    if (!btn) return;
+    activeRegion = btn.dataset.region;
+    renderTabs();
+    renderRegionBar();
+    renderCards();
+  });
+
+  // Event delegation for clicking a day inside 7-day stats
+  document.getElementById('weeklyStats').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-day-idx]');
+    if (!btn) return;
+    const idx = Number(btn.dataset.dayIdx);
+    const ed = archive[idx];
+    if (!ed) return;
+    const sel = document.getElementById('archiveSelect');
+    if (sel) sel.value = String(idx);
+    renderEdition(ed);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
   // Event delegation for single-item copy (pure text, no URLs)
   document.getElementById('newsList').addEventListener('click', e => {
     const btn = e.target.closest('button.card-copy-btn');
     if (!btn) return;
     const item = getFilteredItems()[Number(btn.dataset.idx)];
     if (!item) return;
+    const regTag = getItemRegion(item) === 'domestic' ? '国内' : '国外';
     const text = item.summary && item.summary !== item.title
-      ? `【${item.tag}】${item.title}\n${item.summary}`
-      : `【${item.tag}】${item.title}`;
+      ? `【${regTag}·${item.tag}】${item.title}\n${item.summary}`
+      : `【${regTag}·${item.tag}】${item.title}`;
     copyToClipboard(text, '📋 已复制这条奇闻文案');
   });
 
@@ -242,7 +374,8 @@
     const text = buildPlainBrief();
     if (!text) return;
     const catName = CATEGORY_ORDER.find(c => c.id === activeCat)?.name || '今日';
-    copyToClipboard(text, `📋 已复制「${catName}」早报，可直接发微信群！`);
+    const regName = activeRegion === 'all' ? '' : `·${REGION_ORDER.find(r => r.id === activeRegion)?.name || ''}`;
+    copyToClipboard(text, `📋 已复制「${catName}${regName}」纯文案早报！`);
   });
 
   // Back to top button
