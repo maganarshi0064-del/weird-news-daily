@@ -51,13 +51,24 @@ async function main() {
     process.exit(1);
   }
 
+  const FALLBACK_BLESSINGS = [
+    '愿你今天步履从容，忙有所得，闲有所乐，眼里有微光，心中有暖意。早安！',
+    '清晨的风总带着新的温柔，不必追赶所有人的节奏，按自己的步调慢慢发光就好。早安！',
+    '新的一天如约而至，愿琐碎的日子里常有不期而遇的小欢喜，照顾好自己，早安！',
+    '愿你今天遇见的人都温柔，做的事都顺心，所有的努力都在悄无声息地向你奔赴。早安！',
+    '把昨天的疲惫留在夜色里，今天只管轻装上阵，去拥抱阳光、微风和好心情。早安！',
+    '日子不一定每天都滚烫，但愿你总能发现微小而确定的甜。新的一天，一切顺遂！',
+    '愿你保持热爱，也允许自己偶尔放空，在平凡的一天里收获属于自己的笃定与松弛。早安！'
+  ];
+  const dayIdx = Number(dateInfo.dateStr.slice(-2)) % FALLBACK_BLESSINGS.length;
+
   const edition = {
     date: dateInfo.dateStr,
     solarDisplay: dateInfo.solarDisplay,
     weekday: dateInfo.weekday,
     lunarDisplay: dateInfo.lunarDisplay,
     updatedAt: dateInfo.updatedAt,
-    quote: dailyQuote || '世界每天都在一本正经地发生离谱事，花 60 秒笑一笑，开启轻松的一天！',
+    quote: dailyQuote || FALLBACK_BLESSINGS[dayIdx],
     count: allItems.length,
     categories: categoryStats,
     items: allItems
