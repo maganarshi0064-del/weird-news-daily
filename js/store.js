@@ -44,19 +44,28 @@ window.NewsStore = (function () {
     throw new Error('网络繁忙，暂时无法获取最新早报');
   }
 
+  function applyTheme(mode) {
+    document.documentElement.classList.toggle('dark', mode === 'dark');
+  }
+
   function initTheme() {
     try {
       const saved = localStorage.getItem(THEME_KEY);
-      if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-        document.documentElement.classList.add('dark');
+      if (saved === 'dark' || saved === 'light') {
+        applyTheme(saved);
+        return;
       }
     } catch (_) {}
+    const hour = new Date().getHours();
+    const autoMode = (hour >= 19 || hour < 6) ? 'dark' : 'light';
+    applyTheme(autoMode);
   }
 
-  function toggleTheme() {
-    const isDark = document.documentElement.classList.toggle('dark');
-    try { localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light'); } catch (_) {}
-    return isDark;
+  function setTheme(mode) {
+    const clean = mode === 'dark' ? 'dark' : 'light';
+    applyTheme(clean);
+    try { localStorage.setItem(THEME_KEY, clean); } catch (_) {}
+    return clean;
   }
 
   function isDarkTheme() {
@@ -67,7 +76,7 @@ window.NewsStore = (function () {
     loadCachedArchive,
     fetchFreshArchive,
     initTheme,
-    toggleTheme,
+    setTheme,
     isDarkTheme
   };
 })();

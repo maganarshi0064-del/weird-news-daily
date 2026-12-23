@@ -1,29 +1,29 @@
 :root {
-  --bg: #f4f8ff;
+  --bg: #f2f7ff;
   --paper: #ffffff;
-  --paper-soft: #edf4ff;
-  --border: #dbe7fb;
+  --paper-soft: #eaf2ff;
+  --border: #d6e4ff;
   --text: #0f172a;
-  --muted: #52637d;
+  --muted: #475569;
   --accent: #2563eb;
   --accent-hover: #1d4ed8;
   --accent-soft: #e0edff;
   --accent-fg: #ffffff;
-  --shadow: 0 2px 12px rgba(37, 99, 235, 0.06);
+  --shadow: 0 2px 12px rgba(37, 99, 235, 0.07);
   --radius: 16px;
 }
 html.dark {
-  --bg: #0c1220;
-  --paper: #131c31;
-  --paper-soft: #1b2844;
-  --border: #263659;
-  --text: #eff6ff;
-  --muted: #93a8c7;
-  --accent: #3b82f6;
-  --accent-hover: #60a5fa;
-  --accent-soft: rgba(59, 130, 246, 0.18);
-  --accent-fg: #ffffff;
-  --shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+  --bg: #090e1a;
+  --paper: #11192c;
+  --paper-soft: #1a2642;
+  --border: #243456;
+  --text: #e8f0fe;
+  --muted: #94a9c9;
+  --accent: #60a5fa;
+  --accent-hover: #93c5fd;
+  --accent-soft: rgba(96, 165, 250, 0.16);
+  --accent-fg: #090e1a;
+  --shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
@@ -34,6 +34,7 @@ body {
   color: var(--text);
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 .wrap { max-width: 840px; margin: 0 auto; padding: 14px 14px 64px; }
 @media (min-width: 640px) { .wrap { padding: 24px 20px 72px; } }
@@ -76,6 +77,20 @@ body {
 .cal-meta { color: var(--muted); font-size: 12px; }
 
 .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.theme-switch {
+  display: inline-flex; align-items: center;
+  background: var(--paper-soft); border: 1px solid var(--border);
+  border-radius: 10px; padding: 2px;
+}
+.theme-opt {
+  border: 0; background: transparent; color: var(--muted);
+  padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600;
+  cursor: pointer; transition: all 0.15s ease;
+}
+.theme-opt.active {
+  background: var(--paper); color: var(--accent);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+}
 .btn {
   border: 1px solid var(--border); background: var(--paper); color: var(--text);
   padding: 7px 12px; border-radius: 10px; font-size: 12.5px; font-weight: 600;

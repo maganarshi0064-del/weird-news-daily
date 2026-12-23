@@ -171,15 +171,21 @@
     return lines.join('\n');
   }
 
-  // Theme setup
+  // Theme setup (Day / Night)
   window.NewsStore.initTheme();
-  function syncThemeBtn() {
-    document.getElementById('themeBtn').textContent = window.NewsStore.isDarkTheme() ? '☀️ 浅色' : '🌙 深色';
+  function syncThemeSwitch() {
+    const mode = window.NewsStore.isDarkTheme() ? 'dark' : 'light';
+    document.querySelectorAll('#themeSwitch .theme-opt').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.theme === mode);
+    });
   }
-  syncThemeBtn();
-  document.getElementById('themeBtn').addEventListener('click', () => {
-    window.NewsStore.toggleTheme();
-    syncThemeBtn();
+  syncThemeSwitch();
+  document.getElementById('themeSwitch').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-theme]');
+    if (!btn) return;
+    window.NewsStore.setTheme(btn.dataset.theme);
+    syncThemeSwitch();
+    showToast(btn.dataset.theme === 'dark' ? '🌙 已切换至夜间护眼版' : '☀️ 已切换至日间蓝白版');
   });
 
   // Event delegation for category tabs
