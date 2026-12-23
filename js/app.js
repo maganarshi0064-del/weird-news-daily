@@ -81,7 +81,7 @@
       card.className = 'news-card' + (hasImg ? ' has-img' : '');
 
       const mediaHtml = hasImg
-        ? `<div class="card-media"><img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('.card-media').remove(); this.closest('.news-card')?.classList.remove('has-img');" /></div>`
+        ? `<div class="card-media"><img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" loading="lazy" referrerpolicy="no-referrer" /></div>`
         : '';
 
       const catInfo = CATEGORY_ORDER.find(c => c.id === item.categoryId || c.name === item.tag);
@@ -106,6 +106,14 @@
           </div>
         </div>
       `;
+
+      const imgEl = card.querySelector('.card-media img');
+      if (imgEl) {
+        imgEl.addEventListener('error', () => {
+          card.classList.remove('has-img');
+          imgEl.closest('.card-media')?.remove();
+        });
+      }
       list.appendChild(card);
     });
   }
