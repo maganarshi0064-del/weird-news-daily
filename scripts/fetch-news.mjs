@@ -31,7 +31,6 @@ async function main() {
       emoji: cat.emoji,
       title: it.title,
       summary: it.summary,
-      image: it.image || '',
       link: it.link,
       source: it.source,
       pubDate: it.pubDate || ''

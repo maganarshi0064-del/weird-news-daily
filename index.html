@@ -36,21 +36,24 @@
     </div>
 
     <main id="newsList" class="news-list">
-      <div class="empty">正在为你端上今天的 40 条奇葩早报…</div>
+      <div class="empty">正在为你端上今天的奇葩早报…</div>
     </main>
 
     <section class="quote-card">
-      <div class="quote-label">☀️ 今日早安微语</div>
+      <div class="quote-label">☀️ 今日早安寄语</div>
       <p id="dailyQuote" class="quote-text">加载中…</p>
     </section>
 
     <footer>
-      每日北京时间 07:30 自动从公开新闻源抓取四大分类（每类 10 条） · 点击「查看原文」直达来源媒体
+      每日北京时间 07:30 自动抓取更新 · 点击每条「查看原文」可直达来源媒体
     </footer>
   </div>
 
+  <button id="backTopBtn" type="button" class="back-top" title="回到顶部" aria-label="回到顶部">↑</button>
   <div id="toast" class="toast"></div>
+
   <script src="./js/lunar.js"></script>
+  <script src="./js/store.js"></script>
   <script src="./js/app.js"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-// 模块化 RSS 抓取与去噪引擎：每类抓取 18-20 条候选，过滤水贴/广告/无关娱乐，交由 AI 主编精选 10 条
+// 模块化 RSS 抓取与去噪引擎（纯文本极速版）：每类抓取 16 条候选，过滤水贴/广告/无关娱乐
 
 const NOISE_PATTERN = /撒狗粮|单身狗|热狗|狗血|虐狗|comics beat|comic review|box office|trailer|episode recap|podcast|horoscope|wordle|crossword|astrology|星座|运势|电视剧|预告片|影评|剧透|推广|广告/i;
 
@@ -115,17 +115,6 @@ function extractTag(xml, tag) {
   return m ? m[1].trim() : '';
 }
 
-function extractImage(itemXml) {
-  const mediaMatch = itemXml.match(/<media:(?:content|thumbnail)[^>]+url=["']([^"']+)["']/i);
-  if (mediaMatch) return mediaMatch[1];
-  const encMatch = itemXml.match(/<enclosure[^>]+url=["']([^"']+)["'][^>]*type=["']image/i)
-    || itemXml.match(/<enclosure[^>]+type=["']image[^>]+url=["']([^"']+)["']/i);
-  if (encMatch) return encMatch[1];
-  const imgMatch = itemXml.match(/<img[^>]+src=["']([^"']+)["']/i);
-  if (imgMatch) return imgMatch[1];
-  return '';
-}
-
 function parseRss(xml, feed) {
   const items = [];
   const matches = xml.match(/<item[\s\S]*?<\/item>/gi) || [];
@@ -136,7 +125,6 @@ function parseRss(xml, feed) {
     const desc = decodeEntities(extractTag(raw, 'description'));
     const pubDate = decodeEntities(extractTag(raw, 'pubDate'));
     const sourceTag = decodeEntities(extractTag(raw, 'source'));
-    const image = extractImage(raw);
     if (!title || title.length < 6 || !link) continue;
     if (NOISE_PATTERN.test(`${rawTitle} ${desc}`)) continue;
     if (feed.keywordFilter && !feed.keywordFilter.test(`${rawTitle} ${desc}`)) continue;
@@ -144,7 +132,6 @@ function parseRss(xml, feed) {
       title,
       summary: desc.slice(0, 300),
       link,
-      image,
       source: sourceTag || feed.name,
       lang: feed.lang,
       pubDate
@@ -165,7 +152,7 @@ async function fetchFeed(feed) {
     const res = await fetch(feed.url, {
       signal: controller.signal,
       headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; WeirdNewsDailyBot/2.1)',
+        'User-Agent': 'Mozilla/5.0 (compatible; WeirdNewsDailyBot/3.0)',
         'Accept': 'application/rss+xml, application/xml, text/xml, */*'
       }
     });
@@ -183,28 +170,6 @@ async function fetchFeed(feed) {
   }
 }
 
-export async function tryFetchOgImage(url) {
-  if (!url || /news\.google\.com/i.test(url)) return '';
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 4500);
-  try {
-    const res = await fetch(url, {
-      signal: controller.signal,
-      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; WeirdNewsDailyBot/2.1)' }
-    });
-    if (!res.ok) return '';
-    const html = (await res.text()).slice(0, 40000);
-    const m = html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i)
-      || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
-    return m ? m[1].replace(/&amp;/g, '&') : '';
-  } catch (_) {
-    return '';
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-// Fetch a larger pool of candidates (e.g. 16) prioritizing items with images, so AI can curate the best 10
 export async function fetchCategoryCandidates(category, poolSize = 16, globalSeen = new Set()) {
   console.log(`Fetching candidates for [${category.name}] (pool ${poolSize})...`);
   const feedResults = await Promise.all(category.feeds.map(fetchFeed));
@@ -223,15 +188,6 @@ export async function fetchCategoryCandidates(category, poolSize = 16, globalSee
     }
   }
 
-  // Sort items with real images slightly higher so top 10 have more photos
-  picked.sort((a, b) => (b.image ? 1 : 0) - (a.image ? 1 : 0));
-
-  await Promise.all(picked.slice(0, 12).map(async item => {
-    if (!item.image) {
-      item.image = await tryFetchOgImage(item.link);
-    }
-  }));
-
-  console.log(`  => [${category.name}] pool ready: ${picked.length} items (${picked.filter(x => x.image).length} with images)`);
+  console.log(`  => [${category.name}] pool ready: ${picked.length} items`);
   return picked;
 }
