@@ -274,3 +274,37 @@ footer { text-align: center; font-size: 12px; color: var(--muted); margin-top: 2
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 .empty { text-align: center; padding: 40px 16px; color: var(--muted); font-size: 14px; }
 .hidden { display: none !important; }
+
+/* RSS Modal */
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(9, 14, 26, 0.55);
+  display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 80;
+}
+.modal-box {
+  width: 100%; max-width: 480px; background: var(--paper); color: var(--text);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.25);
+}
+.modal-head {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;
+}
+.modal-head h2 { margin: 0; font-size: 17px; font-weight: 800; }
+.modal-close {
+  border: 0; background: var(--paper-soft); color: var(--muted);
+  width: 30px; height: 30px; border-radius: 999px; cursor: pointer; font-size: 14px; font-weight: 700;
+}
+.modal-close:hover { color: var(--accent); }
+.modal-desc { margin: 0 0 14px; font-size: 13px; color: var(--muted); line-height: 1.6; }
+.rss-list { display: flex; flex-direction: column; gap: 10px; }
+.rss-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: var(--paper-soft); border: 1px solid var(--border);
+  border-radius: 12px; padding: 10px 12px;
+}
+.rss-name { font-size: 13.5px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.rss-rec {
+  font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 999px;
+  background: var(--accent); color: var(--accent-fg);
+}
+.rss-note { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.rss-copy-btn { flex-shrink: 0; padding: 6px 10px; font-size: 12px; }

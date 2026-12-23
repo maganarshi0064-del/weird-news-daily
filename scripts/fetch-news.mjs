@@ -3,6 +3,7 @@ import path from 'path';
 import { getBeijingDateInfo } from './lib/lunar.mjs';
 import { CATEGORIES, fetchCategoryCandidates } from './lib/rss.mjs';
 import { curateAndPolishCategory } from './lib/polisher.mjs';
+import { generateRssFeeds } from './lib/rss-builder.mjs';
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const LATEST_FILE = path.join(DATA_DIR, 'latest.json');
@@ -120,6 +121,8 @@ async function main() {
 
   const updatedArchive = [edition, ...previousDays].slice(0, 7);
   fs.writeFileSync(ARCHIVE_FILE, JSON.stringify(updatedArchive, null, 2) + '\n', 'utf8');
+
+  generateRssFeeds(updatedArchive, process.cwd());
 
   console.log(`\n✓ Built edition for ${edition.solarDisplay} ${edition.weekday} (${edition.lunarDisplay})`);
   console.log(`  Quote: ${edition.quote}`);

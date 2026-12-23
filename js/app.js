@@ -378,6 +378,27 @@
     copyToClipboard(text, `📋 已复制「${catName}${regName}」纯文案早报！`);
   });
 
+  // RSS subscribe modal
+  const rssModal = document.getElementById('rssModal');
+  const rssBtn = document.getElementById('rssBtn');
+  const closeRssModal = document.getElementById('closeRssModal');
+  if (rssBtn && rssModal) {
+    rssBtn.addEventListener('click', () => rssModal.classList.remove('hidden'));
+    closeRssModal?.addEventListener('click', () => rssModal.classList.add('hidden'));
+    rssModal.addEventListener('click', e => {
+      if (e.target === rssModal) rssModal.classList.add('hidden');
+      const copyBtn = e.target.closest('button.rss-copy-btn');
+      if (copyBtn?.dataset.url) {
+        copyToClipboard(copyBtn.dataset.url, '📡 已复制 RSS 订阅地址！');
+      }
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !rssModal.classList.contains('hidden')) {
+        rssModal.classList.add('hidden');
+      }
+    });
+  }
+
   // Back to top button
   const backTopBtn = document.getElementById('backTopBtn');
   window.addEventListener('scroll', () => {

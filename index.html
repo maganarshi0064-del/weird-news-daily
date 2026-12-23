@@ -4,6 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>60秒奇葩早报 · 每日离谱趣闻</title>
+  <link rel="alternate" type="application/rss+xml" title="60秒奇葩早报 · 每日整期版" href="https://news.solarixkivon.cc.cd/rss-digest.xml" />
+  <link rel="alternate" type="application/rss+xml" title="60秒奇葩早报 · 全部奇闻流" href="https://news.solarixkivon.cc.cd/rss.xml" />
+  <link rel="alternate" type="application/rss+xml" title="60秒奇葩早报 · 国内奇闻" href="https://news.solarixkivon.cc.cd/rss-domestic.xml" />
+  <link rel="alternate" type="application/rss+xml" title="60秒奇葩早报 · 国外奇闻" href="https://news.solarixkivon.cc.cd/rss-international.xml" />
   <link rel="stylesheet" href="./css/style.css" />
 </head>
 <body>
@@ -19,6 +23,7 @@
             <button type="button" data-theme="light" class="theme-opt">☀️ 日间</button>
             <button type="button" data-theme="dark" class="theme-opt">🌙 夜间</button>
           </div>
+          <button id="rssBtn" type="button" class="btn">📡 RSS 订阅</button>
           <button id="copyBriefBtn" type="button" class="btn btn-accent">📋 复制当前早报</button>
         </div>
       </div>
@@ -51,8 +56,48 @@
     <section id="weeklyStats" class="stats-card" aria-label="过去一周新闻统计"></section>
 
     <footer>
-      每日北京时间 07:30 自动抓取国内 40 条 + 国外 40 条 · 复制早报仅保留纯净文案
+      每日北京时间 07:30 自动抓取国内 40 条 + 国外 40 条 · 复制早报仅保留纯净文案 · 支持 RSS 订阅
     </footer>
+  </div>
+
+  <div id="rssModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rssModalTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 id="rssModalTitle">📡 RSS 订阅地址</h2>
+        <button id="closeRssModal" type="button" class="modal-close" aria-label="关闭">✕</button>
+      </div>
+      <p class="modal-desc">复制下方任意地址，粘贴到 Folo / Reeder / NetNewsWire / Feedly 等 RSS 阅读器即可每天 07:30 自动收看：</p>
+      <div class="rss-list">
+        <div class="rss-item">
+          <div>
+            <div class="rss-name">📰 每日整期早报版 <span class="rss-rec">推荐</span></div>
+            <div class="rss-note">每天只推 1 篇（总览 20 条 + 早安寄语），不刷屏</div>
+          </div>
+          <button type="button" class="btn btn-accent rss-copy-btn" data-url="https://news.solarixkivon.cc.cd/rss-digest.xml">复制地址</button>
+        </div>
+        <div class="rss-item">
+          <div>
+            <div class="rss-name">🔥 全部奇闻流</div>
+            <div class="rss-note">每日 80 条完整单条流（国内 + 国外）</div>
+          </div>
+          <button type="button" class="btn rss-copy-btn" data-url="https://news.solarixkivon.cc.cd/rss.xml">复制地址</button>
+        </div>
+        <div class="rss-item">
+          <div>
+            <div class="rss-name">🇨🇳 仅国内奇闻</div>
+            <div class="rss-note">只接收国内搞笑与奇葩趣闻</div>
+          </div>
+          <button type="button" class="btn rss-copy-btn" data-url="https://news.solarixkivon.cc.cd/rss-domestic.xml">复制地址</button>
+        </div>
+        <div class="rss-item">
+          <div>
+            <div class="rss-name">🌐 仅国外奇闻</div>
+            <div class="rss-note">只接收海外奇人奇事（全中文润色）</div>
+          </div>
+          <button type="button" class="btn rss-copy-btn" data-url="https://news.solarixkivon.cc.cd/rss-international.xml">复制地址</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <button id="backTopBtn" type="button" class="back-top" title="回到顶部" aria-label="回到顶部">↑</button>
