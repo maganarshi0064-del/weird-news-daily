@@ -1,16 +1,18 @@
 // 视图渲染与交互控制器：纯文本零裂图卡片、DocumentFragment 流畅渲染、单条/整期复制、防抖搜索
 (function () {
   const CATEGORY_ORDER = [
-    { id: 'all', name: '全部', emoji: '🔥' },
+    { id: 'overview', name: '总览', emoji: '🔥' },
     { id: 'animals', name: '动物成精', emoji: '🐾' },
     { id: 'humans', name: '人类迷惑', emoji: '🤯' },
     { id: 'tech', name: '科技整活', emoji: '🤖' },
     { id: 'life', name: '生活吃货', emoji: '🍔' }
   ];
+  const SUB_CATEGORIES = CATEGORY_ORDER.filter(c => c.id !== 'overview');
+  const OVERVIEW_PER_CAT = 5;
 
   let archive = [];
   let currentEdition = null;
-  let activeCat = 'animals';
+  let activeCat = 'overview';
   let searchQuery = '';
 
   function escapeHtml(s) {
@@ -41,13 +43,25 @@
     }
   }
 
+  function getOverviewItems(allItems) {
+    const result = [];
+    SUB_CATEGORIES.forEach(cat => {
+      const picked = allItems
+        .filter(it => it.categoryId === cat.id || it.tag === cat.name)
+        .slice(0, OVERVIEW_PER_CAT);
+      result.push(...picked);
+    });
+    return result;
+  }
+
   function getFilteredItems() {
     if (!currentEdition || !Array.isArray(currentEdition.items)) return [];
-    let items = currentEdition.items;
-    if (activeCat !== 'all') {
-      const catName = CATEGORY_ORDER.find(c => c.id === activeCat)?.name;
-      items = items.filter(it => it.categoryId === activeCat || it.tag === catName);
-    }
+    let items = activeCat === 'overview'
+      ? getOverviewItems(currentEdition.items)
+      : currentEdition.items.filter(it => {
+          const catName = CATEGORY_ORDER.find(c => c.id === activeCat)?.name;
+          return it.categoryId === activeCat || it.tag === catName;
+        });
     const q = searchQuery.trim().toLowerCase();
     if (q) {
       items = items.filter(it =>
@@ -64,8 +78,8 @@
     const frag = document.createDocumentFragment();
 
     CATEGORY_ORDER.forEach(cat => {
-      const count = cat.id === 'all'
-        ? items.length
+      const count = cat.id === 'overview'
+        ? getOverviewItems(items).length
         : items.filter(it => it.categoryId === cat.id || it.tag === cat.name).length;
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -157,14 +171,13 @@
     const solar = currentEdition.solarDisplay || currentEdition.date;
     const lunar = currentEdition.lunarDisplay ? ` · ${currentEdition.lunarDisplay}` : '';
     const lines = [
-      `📰【60秒奇葩早报 · ${catInfo?.name || '全部'}】`,
+      `📰【60秒奇葩早报 · ${catInfo?.name || '总览'}】`,
       `📅 ${solar} ${currentEdition.weekday || ''}${lunar}`,
       '————————————'
     ];
     items.forEach((it, i) => {
       lines.push(`${i + 1}. [${it.tag}] ${it.title}`);
       if (it.summary && it.summary !== it.title) lines.push(`   ${it.summary}`);
-      lines.push(`   原文：${it.link}`);
     });
     lines.push('————————————');
     lines.push(`☀️ 今日早安寄语：${currentEdition.quote || ''}`);
@@ -197,14 +210,16 @@
     renderCards();
   });
 
-  // Event delegation for single-item copy
+  // Event delegation for single-item copy (pure text, no URLs)
   document.getElementById('newsList').addEventListener('click', e => {
     const btn = e.target.closest('button.card-copy-btn');
     if (!btn) return;
     const item = getFilteredItems()[Number(btn.dataset.idx)];
     if (!item) return;
-    const text = `【${item.tag}】${item.title}\n${item.summary}\n原文：${item.link}`;
-    copyToClipboard(text, '📋 已复制这条奇闻');
+    const text = item.summary && item.summary !== item.title
+      ? `【${item.tag}】${item.title}\n${item.summary}`
+      : `【${item.tag}】${item.title}`;
+    copyToClipboard(text, '📋 已复制这条奇闻文案');
   });
 
   // Debounced search
