@@ -1,8 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import { getBeijingDateInfo } from './lib/lunar.mjs';
-import { CATEGORIES, fetchCategoryItems } from './lib/rss.mjs';
-import { polishCategoryWithGemini } from './lib/polisher.mjs';
+import { CATEGORIES, fetchCategoryCandidates } from './lib/rss.mjs';
+import { curateAndPolishCategory } from './lib/polisher.mjs';
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const LATEST_FILE = path.join(DATA_DIR, 'latest.json');
@@ -18,36 +18,24 @@ async function main() {
   const categoryStats = [];
   let dailyQuote = '';
 
-  for (const cat of CATEGORIES) {
-    const rawItems = await fetchCategoryItems(cat, ITEMS_PER_CATEGORY, globalSeen);
-    const polished = await polishCategoryWithGemini(cat.name, rawItems);
-    if (!dailyQuote && polished?.quote) {
-      dailyQuote = polished.quote;
-    }
+  for (let cIdx = 0; cIdx < CATEGORIES.length; cIdx++) {
+    const cat = CATEGORIES[cIdx];
+    const candidates = await fetchCategoryCandidates(cat, 16, globalSeen);
+    const { quote, items } = await curateAndPolishCategory(cat.name, candidates, ITEMS_PER_CATEGORY, cIdx === 0);
+    if (!dailyQuote && quote) dailyQuote = quote;
 
-    const pMap = new Map();
-    if (polished?.items) {
-      polished.items.forEach(p => pMap.set(p.idx, p));
-    }
-
-    const enriched = rawItems.map((it, idx) => {
-      const p = pMap.get(idx);
-      const fallbackSummary = it.summary && it.summary.length > it.title.length + 10
-        ? it.summary
-        : `【${cat.name}】${it.title}。点击下方原文链接可查看完整图文报道与现场详情。`;
-      return {
-        id: `${dateInfo.dateStr}-${cat.id}-${idx + 1}`,
-        categoryId: cat.id,
-        tag: cat.name,
-        emoji: cat.emoji,
-        title: p?.title || it.title,
-        summary: p?.summary || fallbackSummary,
-        image: it.image || '',
-        link: it.link,
-        source: it.source,
-        pubDate: it.pubDate || ''
-      };
-    });
+    const enriched = items.map((it, idx) => ({
+      id: `${dateInfo.dateStr}-${cat.id}-${idx + 1}`,
+      categoryId: cat.id,
+      tag: cat.name,
+      emoji: cat.emoji,
+      title: it.title,
+      summary: it.summary,
+      image: it.image || '',
+      link: it.link,
+      source: it.source,
+      pubDate: it.pubDate || ''
+    }));
 
     categoryStats.push({
       id: cat.id,

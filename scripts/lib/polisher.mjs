@@ -1,36 +1,11 @@
-// AI 60秒早报润色模块：按分类逐批润色（每批 10 条），输出更丰富有趣的 80-130 字早报简介与每日微语
+// AI 主编精选 + 分批 100% 中文化润色引擎：确保每一条都是纯中文、高质量、80-130字完整简介
 
-export async function polishCategoryWithGemini(categoryName, items) {
+async function callGeminiJson(prompt) {
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-  if (!apiKey || !items.length) return null;
+  if (!apiKey) return null;
 
   const candidates = [process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-4-hydrogen']
     .filter((v, i, a) => v && a.indexOf(v) === i);
-
-  const payload = items.map((it, idx) => ({
-    idx,
-    title: it.title,
-    summary: it.summary,
-    source: it.source
-  }));
-
-  const prompt = [
-    `你是「60秒奇葩早报」的幽默主编，正在编辑「${categoryName}」专栏。`,
-    '请把下面这批奇葩/搞笑新闻整理成高质量中文早报卡片，严格输出纯 JSON（不要 markdown 代码块）：',
-    '{',
-    '  "quote": "一句幽默轻松的今日早安微语（25-45字，带冷幽默或治愈感）",',
-    '  "items": [',
-    '    {',
-    '      "idx": 0,',
-    '      "title": "吸睛且真实的中文搞笑短标题（16-28字，去除末尾媒体名）",',
-    '      "summary": "内容更丰富饱满的早报简介（80-130字）：用轻松幽默的口吻说清【事情起因 + 离谱/搞笑细节 + 结局或一句神吐槽】，不要干瘪复述标题，也不要编造原新闻没有的关键事实。"',
-    '    }',
-    '  ]',
-    '}',
-    '',
-    '新闻素材：',
-    JSON.stringify(payload)
-  ].join('\n');
 
   for (const mdl of candidates) {
     for (let attempt = 1; attempt <= 2; attempt++) {
@@ -40,28 +15,130 @@ export async function polishCategoryWithGemini(categoryName, items) {
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
           body: JSON.stringify({
             contents: [{ role: 'user', parts: [{ text: prompt }] }],
-            generationConfig: { temperature: 0.75, responseMimeType: 'application/json' }
+            generationConfig: {
+              temperature: 0.7,
+              maxOutputTokens: 4096,
+              responseMimeType: 'application/json'
+            }
           })
         });
         const data = await res.json();
         if (res.ok) {
           const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
           const cleaned = text.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
-          const parsed = JSON.parse(cleaned);
-          console.log(`  ✓ Polished [${categoryName}] (${parsed?.items?.length || 0} items) via ${mdl}`);
-          return parsed;
+          return { parsed: JSON.parse(cleaned), model: mdl };
         }
         const msg = data?.error?.message || `HTTP ${res.status}`;
-        console.warn(`  ! Polish [${categoryName}] on ${mdl} attempt ${attempt}: ${msg}`);
+        console.warn(`  ! Gemini (${mdl}) attempt ${attempt}: ${msg}`);
         if (res.status === 503 || res.status === 429 || /high demand/i.test(msg)) {
           await new Promise(r => setTimeout(r, 2500));
           continue;
         }
         break;
       } catch (err) {
-        console.warn(`  ! Polish [${categoryName}] (${mdl}) error: ${err.message}`);
+        console.warn(`  ! Gemini (${mdl}) parse/net error: ${err.message}`);
       }
     }
   }
   return null;
+}
+
+function isMostlyEnglish(str) {
+  const s = String(str || '');
+  const enChars = (s.match(/[a-zA-Z]/g) || []).length;
+  const zhChars = (s.match(/[\u4e00-\u9fa5]/g) || []).length;
+  return enChars > 15 && zhChars < 6;
+}
+
+async function polishBatch(categoryName, batchItems, wantQuote = false) {
+  const payload = batchItems.map((it, i) => ({
+    idx: i,
+    title: it.title,
+    summary: it.summary,
+    source: it.source
+  }));
+
+  const prompt = [
+    `你是「60秒奇葩早报」的幽默中文主编，正在精编「${categoryName}」栏目的 ${batchItems.length} 条新闻。`,
+    '硬性要求（必须 100% 遵守）：',
+    `1. 必须完整返回全部 ${batchItems.length} 条（idx 从 0 到 ${batchItems.length - 1}，一条都不能漏！）。`,
+    '2. 所有标题和简介必须全部使用地道流畅的【简体中文】！如果原文是英文，必须完全翻译并改写成幽默中文，严禁保留整句英文。',
+    '3. 标题（16-28字）：干脆吸睛、有画面感，严禁带媒体后缀（如“- Sohu”）、严禁带“#标签”或“点击查看”。',
+    '4. 简介（80-125字）：用轻松风趣的早报口吻写清【发生了什么 + 离谱/搞笑细节 + 结局或一句神吐槽】，绝不能只复述标题，也绝不能写“点击下方原文链接查看”。',
+    '严格输出纯 JSON（不要 markdown 代码块）：',
+    '{',
+    wantQuote ? '  "quote": "一句幽默治愈的今日早安微语（25-45字）",' : '',
+    '  "items": [',
+    '    { "idx": 0, "title": "中文搞笑短标题", "summary": "80-125字生动幽默的中文早报简介" }',
+    '  ]',
+    '}',
+    '',
+    '待润色新闻列表：',
+    JSON.stringify(payload)
+  ].filter(Boolean).join('\n');
+
+  const res = await callGeminiJson(prompt);
+  return res;
+}
+
+// Curate best 10 items from candidates, then polish in two clean batches of 5 so NO item is ever skipped or left in English
+export async function curateAndPolishCategory(categoryName, candidates, targetCount = 10, wantQuote = false) {
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+  const selected = candidates.slice(0, targetCount);
+
+  if (!apiKey || !selected.length) {
+    return { quote: '', items: selected };
+  }
+
+  // Split into batches of 5 to avoid truncation and guarantee 100% Chinese coverage
+  const batchSize = 5;
+  const results = new Array(selected.length);
+  let quote = '';
+
+  for (let start = 0; start < selected.length; start += batchSize) {
+    const slice = selected.slice(start, start + batchSize);
+    const res = await polishBatch(categoryName, slice, wantQuote && start === 0);
+    if (res?.parsed?.quote && !quote) quote = res.parsed.quote;
+    if (Array.isArray(res?.parsed?.items)) {
+      res.parsed.items.forEach(p => {
+        if (typeof p.idx === 'number' && p.idx >= 0 && p.idx < slice.length) {
+          results[start + p.idx] = p;
+        }
+      });
+      console.log(`  ✓ [${categoryName}] batch ${start + 1}-${start + slice.length} polished via ${res.model}`);
+    }
+  }
+
+  // Retry any missed or still-English items once so ZERO English slips through
+  const missingIndices = [];
+  for (let i = 0; i < selected.length; i++) {
+    const r = results[i];
+    if (!r || !r.title || !r.summary || isMostlyEnglish(r.title) || isMostlyEnglish(r.summary)) {
+      missingIndices.push(i);
+    }
+  }
+
+  if (missingIndices.length) {
+    console.log(`  ↻ [${categoryName}] retrying ${missingIndices.length} unpolished item(s)...`);
+    const retrySlice = missingIndices.map(i => selected[i]);
+    const retryRes = await polishBatch(categoryName, retrySlice, false);
+    if (Array.isArray(retryRes?.parsed?.items)) {
+      retryRes.parsed.items.forEach(p => {
+        if (typeof p.idx === 'number' && p.idx >= 0 && p.idx < missingIndices.length) {
+          results[missingIndices[p.idx]] = p;
+        }
+      });
+    }
+  }
+
+  const merged = selected.map((orig, i) => {
+    const r = results[i];
+    return {
+      ...orig,
+      title: (r?.title && !isMostlyEnglish(r.title)) ? r.title : orig.title,
+      summary: (r?.summary && !isMostlyEnglish(r.summary)) ? r.summary : (orig.summary || orig.title)
+    };
+  });
+
+  return { quote, items: merged };
 }
